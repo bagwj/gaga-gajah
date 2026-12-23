@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Gaga Gajah</title>
+<style>
+  :root { --tinta:#3b2644; --krem:#fff6e3; --kulit:#93a9cf; --lipat:#7a91bb; --merah:#e5404f; --kuning:#ffc93c; }
+  /* Satu hari Gaga: 0 subuh, 1 pagi, 2 sore, 3 malam. */
+  body { --langit:#5a4a9c; --gunung:#7d6bbd; --bukit:#2f6a68; --tanah:#3c7d6f; --teks:var(--krem); }
+  body[data-adegan="1"] { --langit:#ffe19a; --gunung:#7fc4c6; --bukit:#a9d672; --tanah:#8bc65f; --teks:var(--tinta); }
+  body[data-adegan="2"] { --langit:#ffbba6; --gunung:#cf8fb4; --bukit:#98c678; --tanah:#7bb268; --teks:var(--tinta); }
+  body[data-adegan="3"] { --langit:#2b2e6d; --gunung:#444a97; --bukit:#2b5a66; --tanah:#36706f; }
+
+  html,body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--langit); font-family:ui-rounded,"Arial Rounded MT Bold","Nunito","Trebuchet MS",system-ui,sans-serif; }
+  svg { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; }
+  #papan { position:fixed; inset:max(14px,env(safe-area-inset-top)) 16px auto; margin:0 auto; max-width:22em; text-align:center;
+    font-size:clamp(19px,4.2vmin,38px); line-height:1.25; font-weight:700; color:var(--teks); white-space:pre-line; text-wrap:balance; pointer-events:none; }
+  [data-adegan="0"] #papan { inset:auto 16px max(5vh,env(safe-area-inset-bottom)); }
+
+  .langit { fill:var(--langit); } .gunung { fill:var(--gunung); } .bukit { fill:var(--bukit); } .tanah { fill:var(--tanah); }
+  .langit,.gunung,.bukit,.tanah,#papan { transition:fill 1.6s, color 1.6s; }
+  .garis { stroke:var(--tinta); stroke-width:10; stroke-linecap:round; stroke-linejoin:round; }
+  .kulit { fill:var(--kulit); }
+  .kosong { fill:none; }
+
+  /* Gunung kembar dan matahari: di belakang Gaga saat tegak, di sampingnya saat rebah. */
+  #latar { transform:translate(-580px,330px) scale(.85); }
+  #judul { transform:translate(580px,-70px) scale(.58); }
+  @media (orientation:landscape) { #papan { white-space:normal; max-width:none; } }
+  @media (min-aspect-ratio:16/9) { #judul { transform:translate(640px,-90px) scale(.8); } }
+  @media (orientation:portrait) { #latar { transform:none; } #judul { transform:translate(0,-690px) scale(.9); } }
+  #surya { --isi:var(--kuning); transform:translateY(-300px); transition:transform 2s, opacity .6s; }
+  #surya circle { transition:fill 2s; }
+  [data-adegan="1"] #surya { transform:translateY(-345px); }
+  [data-adegan="2"] #surya { --isi:#ff9d4d; transform:translateY(-210px); }
+  [data-adegan="3"] #surya { transform:translateY(200px); opacity:0; }
+  #sinar { animation:putar 40s linear infinite; }
+  [data-adegan="0"] #muka { animation:denyut 1.6s ease-in-out infinite; }
+
+  /* Perlengkapan tiap adegan muncul dan hilang pelan. */
+  .sore,.malam,.siang,#judul,[data-adegan="0"] #rerumput { opacity:0; transition:opacity .9s; }
+  [data-adegan="2"] .sore, [data-adegan="3"] .malam, [data-adegan="0"] .malam, [data-adegan="0"] #judul,
+  [data-adegan="1"] .siang, [data-adegan="2"] .siang { opacity:1; }
+  #judul { font-size:190px; font-weight:900; letter-spacing:-4px; text-anchor:middle; }
+  #judul text { stroke-linejoin:round; }
+
+  .telinga { transform-origin:-130px 10px; animation:kibas 4.5s ease-in-out infinite; }
+  .girang .telinga { animation-duration:.45s; }
+  #melek { transform-origin:0 -20px; animation:kedip 4.6s infinite; }
+  #pejam,#senang,.zzz { display:none; }
+  .tidur #pejam, .tidur .zzz { display:inline; } .tidur #melek { display:none; }
+  .girang #senang { display:inline; } .girang #melek { display:none; }
+  .zzz text { font-size:90px; font-weight:900; fill:var(--krem); animation:naik 3.6s ease-out infinite; opacity:0; }
+  .noda { transition:opacity .5s; }
+
+  .apung { animation:apung 2.6s ease-in-out infinite; }
+  .kena .apung { animation:getar .18s; } .nyala .apung { animation:denyut 2.4s ease-in-out infinite; }
+  /* Lewat variabel, karena selector biasa tidak menembus isi <use>. */
+  .bintang { fill:var(--nyala,#5f68b4); transition:fill .25s; } .wajah { opacity:var(--wajah,0); transition:opacity .25s; }
+  .nyala { --nyala:var(--kuning); --wajah:1; }
+
+  @keyframes putar { to { transform:rotate(360deg); } }
+  @keyframes denyut { 50% { transform:scale(1.12); } }
+  @keyframes kibas { 50% { transform:scaleX(.88) rotate(-4deg); } }
+  @keyframes kedip { 0%,94%,100% { transform:none; } 97% { transform:scaleY(.08); } }
+  @keyframes naik { 20% { opacity:1; } to { transform:translate(60px,-150px); opacity:0; } }
+  @keyframes apung { 50% { transform:translateY(-14px) rotate(4deg); } }
+  @keyframes getar { 50% { transform:scale(.86,1.14); } }
+  @media (prefers-reduced-motion:reduce) { *,.zzz text { animation:none !important; } .zzz text { opacity:1; } }
+</style>
+</head>
+<body class="tidur" data-adegan="0">
+<svg id="dunia" role="application" tabindex="0" aria-label="Gaga Gajah. Ketuk layar, atau tekan huruf, spasi, atau Enter.">
+  <defs>
+    <g id="bunga" class="garis" style="stroke-width:7">
+      <g fill="currentColor"><ellipse cy="-31" rx="21" ry="27"/><ellipse cy="-31" rx="21" ry="27" transform="rotate(72)"/><ellipse cy="-31" rx="21" ry="27" transform="rotate(144)"/><ellipse cy="-31" rx="21" ry="27" transform="rotate(216)"/><ellipse cy="-31" rx="21" ry="27" transform="rotate(288)"/></g>
+      <circle r="13" fill="var(--kuning)"/>
+    </g>
+    <path id="daun" fill="#5fae57" d="M0 0Q22-44 70-30 54 12 0 0Z"/>
+
+    <path id="rumput" stroke="var(--bukit)" stroke-width="11" stroke-linecap="round" d="M-24 0Q-26-26-40-38M0 0V-50M24 0Q26-26 40-38"/>
+
+    <g id="pisang" class="garis">
+      <path fill="#ffd84d" d="M-86-58C-94 26-28 98 76 66 92 61 95 44 82 37 22 42-34 2-50-62-55-80-84-78-86-58Z"/>
+      <path fill="var(--tinta)" d="M-84-62-78-92-60-90-54-64Z"/><path class="kosong" stroke="#e0a82e" stroke-width="8" d="M-62-34Q-46 36 34 58"/>
+    </g>
+    <g id="apel" class="garis">
+      <path class="kosong" stroke-width="13" d="M0-46Q0-76 14-96"/><use href="#daun" x="8" y="-66"/>
+      <path fill="var(--merah)" d="M0-44C-28-74-92-62-92 6-92 58-48 92-22 92-10 92-10 86 0 86 10 86 10 92 22 92 48 92 92 58 92 6 92-62 28-74 0-44Z"/>
+      <path class="kosong" stroke="#ffb3b3" stroke-width="12" d="M-62-2Q-60-30-38-38"/>
+    </g>
+    <g id="semangka" class="garis">
+      <path fill="#4fa35a" d="M-104-44A104 104 0 0 0 104-44Z"/><path fill="#ff6f73" stroke="#d9f2c4" d="M-78-44A78 78 0 0 0 78-44Z"/>
+      <path class="kosong" d="M-104-44H104"/><g fill="var(--tinta)" stroke="none"><ellipse cx="-36" cy="-16" rx="7" ry="11"/><ellipse cy="6" rx="7" ry="11"/><ellipse cx="36" cy="-16" rx="7" ry="11"/></g>
+    </g>
+    <g id="jeruk" class="garis">
+      <circle cy="8" r="86" fill="#ff9838"/><use href="#daun" x="2" y="-74"/>
+      <path class="kosong" stroke="#ffd2a1" stroke-width="12" d="M-56-4Q-52-32-30-42"/><g fill="#d9701a" stroke="none"><circle cx="22" cy="44" r="5"/><circle cx="46" cy="22" r="5"/><circle cx="50" cy="52" r="5"/></g>
+    </g>
+    <g id="anggur" class="garis">
+      <path class="kosong" stroke-width="13" d="M0-60V-94"/><use href="#daun" x="4" y="-78"/>
+      <g fill="#8f5cc0"><circle cx="-58" cy="-28" r="33"/><circle cx="58" cy="-28" r="33"/><circle cy="-36" r="33"/><circle cx="-30" cy="20" r="33"/><circle cx="30" cy="20" r="33"/><circle cy="68" r="33"/></g>
+      <g class="kosong" stroke="#cda9ec" stroke-width="8"><path d="M-74-34Q-70-44-60-46M-46 14Q-42 4-32 2M-15-42Q-11-52-2-54"/></g>
+    </g>
+    <g id="gelembung" class="garis">
+      <circle r="90" fill="#dff5ff" fill-opacity=".8" stroke-width="8"/><path class="kosong" stroke="#fff" stroke-width="15" d="M-62-18A64 64 0 0 1-22-60"/><circle cx="40" cy="44" r="10" fill="#fff" stroke="none"/>
+    </g>
+    <g id="bintang" class="garis">
+      <path class="bintang" d="M0-88 28-38 84-27 45 15 52 71 0 47-52 71-45 15-84-27-28-38Z"/>
+      <g class="wajah"><path class="kosong" stroke-width="7" d="M-14 16Q0 30 14 16"/><g fill="var(--tinta)" stroke="none"><circle cx="-22" cy="-4" r="7"/><circle cx="22" cy="-4" r="7"/></g></g>
+    </g>
+
+    <g id="telinga" class="garis">
+      <path class="kulit" d="M-110-92C-190-196-356-150-350-14-346 98-236 158-128 96Z"/>
+      <path fill="#f7a8b5" stroke="none" d="M-140-64C-204-136-306-104-304-14-302 66-226 104-148 66Z"/>
+    </g>
+    <g id="kaki" class="garis"><ellipse class="kulit" cx="-118" cy="384" rx="82" ry="46"/><g fill="var(--krem)" stroke-width="7"><ellipse cx="-160" cy="396" rx="14" ry="17"/><ellipse cx="-122" cy="406" rx="15" ry="17"/><ellipse cx="-84" cy="398" rx="14" ry="17"/></g></g>
+    <pattern id="kawung" width="92" height="92" patternUnits="userSpaceOnUse">
+      <rect width="92" height="92" fill="#e8636f"/><g fill="#ffd9b8"><ellipse cx="23" cy="23" rx="10" ry="21" transform="rotate(-45 23 23)"/><ellipse cx="69" cy="69" rx="10" ry="21" transform="rotate(-45 69 69)"/><ellipse cx="69" cy="23" rx="10" ry="21" transform="rotate(45 69 23)"/><ellipse cx="23" cy="69" rx="10" ry="21" transform="rotate(45 23 69)"/></g>
+    </pattern>
+  </defs>
+
+  <rect class="langit" x="-4000" y="-4000" width="8000" height="8000"/>
+  <g class="malam" fill="var(--krem)"><circle cx="-440" cy="-760" r="6"/><circle cx="-120" cy="-850" r="5"/><circle cx="230" cy="-860" r="6"/><circle cx="470" cy="-790" r="7"/><circle cx="450" cy="-640" r="5"/><circle cx="780" cy="-250" r="6"/><circle cx="900" cy="20" r="5"/><circle cx="-820" cy="-240" r="6"/><circle cx="-540" cy="-270" r="5"/><circle cx="740" cy="150" r="5"/></g>
+  <g id="latar">
+    <g id="surya"><g id="muka" class="garis"><circle id="sinar" class="kosong" r="118" stroke="#ff9f45" stroke-width="30" stroke-dasharray="30 31.8" style="stroke-linecap:butt"/><circle r="92" fill="var(--isi)"/><path class="kosong" stroke-width="8" d="M-40-28Q-28-42-16-28M16-28Q28-42 40-28M-22 2Q0 24 22 2"/></g></g>
+    <path class="gunung" d="M-900 700-330-306Q-300-350-270-306L0-60 262-346Q294-384 326-346L960 700Z"/>
+  </g>
+  <g class="siang" fill="#fff" opacity=".9"><path d="M-480-640a46 46 0 0 1 84-26 60 60 0 0 1 108 14 40 40 0 0 1 6 80H-470a36 36 0 0 1-10-68Z"/><path d="M250-560a40 40 0 0 1 74-22 52 52 0 0 1 94 12 35 35 0 0 1 5 70H258a31 31 0 0 1-8-60Z"/><path d="M560-190a40 40 0 0 1 74-22 52 52 0 0 1 94 12 35 35 0 0 1 5 70H568a31 31 0 0 1-8-60Z"/></g>
+  <ellipse class="bukit" cx="760" cy="900" rx="1500" ry="650"/>
+  <ellipse class="tanah" cx="-100" cy="3320" rx="5200" ry="3000"/>
+  <g id="rerumput" class="kosong"><use href="#rumput" x="-420" y="650"/><use href="#rumput" x="420" y="860"/><use href="#rumput" x="-60" y="930"/><use href="#rumput" x="-360" y="980"/><use href="#rumput" x="0" y="650"/><use href="#rumput" x="820" y="560"/><use href="#rumput" x="-840" y="600"/><use href="#rumput" x="460" y="620"/></g>
+
+  <rect class="malam garis" x="-410" y="-60" width="820" height="250" rx="110" fill="var(--krem)"/>
+  <g id="gaga">
+    <g class="telinga"><use href="#telinga"/></g><g transform="scale(-1 1)"><g class="telinga"><use href="#telinga"/></g></g>
+    <g class="garis">
+      <path class="kulit" d="M-126 108C-196 190-210 320-172 398H172C210 320 196 190 126 108Z"/><ellipse cy="292" rx="104" ry="96" fill="#bccbe8" stroke="none"/>
+      <use href="#kaki"/><use href="#kaki" transform="scale(-1 1)"/>
+      <path class="kosong" d="M-30-158Q-38-192-16-210M0-162Q0-198 20-216M28-158Q42-184 66-190"/>
+      <ellipse class="kulit" cy="-4" rx="178" ry="160"/>
+      <g fill="#f58fa3" stroke="none"><ellipse cx="-116" cy="52" rx="33" ry="22"/><ellipse cx="116" cy="52" rx="33" ry="22"/></g>
+      <path class="kosong" d="M-74 92Q-52 122-20 120M74 92Q52 122 20 120"/>
+      <g id="mangap"><ellipse rx="52" ry="40" fill="#8a2f4b"/><ellipse cy="20" rx="28" ry="15" fill="#f58fa3" stroke="none"/></g>
+      <g id="melek"><g id="mata" stroke="none"><g fill="var(--tinta)"><ellipse cx="-74" cy="-18" rx="22" ry="28"/><ellipse cx="74" cy="-18" rx="22" ry="28"/></g><g fill="#fff"><circle cx="-66" cy="-29" r="9"/><circle cx="82" cy="-29" r="9"/><circle cx="-81" cy="-5" r="4"/><circle cx="67" cy="-5" r="4"/></g></g><path class="kosong" stroke-width="7" d="M-94-26-112-30M-95-14-112-12M94-26 112-30M95-14 112-12"/></g>
+      <path class="kosong" stroke-width="7" d="M-94-70Q-76-84-56-74M94-70Q76-84 56-74"/>
+      <path id="pejam" class="kosong" d="M-96-18Q-72 4-48-18M96-18Q72 4 48-18M-90-8-100 4M90-8 100 4"/>
+      <path id="senang" class="kosong" d="M-96-10Q-72-42-48-10M96-10Q72-42 48-10"/>
+      <g id="noda" fill="#96653f" stroke="none"><path class="noda" d="M-292-40q26-26 52-6 30 4 20 36-2 30-36 24-34 8-40-20-14-18 4-34Z"/><path class="noda" d="M224-70q24-22 48-4 28 4 18 32-2 28-32 22-32 8-36-18-14-16 2-32Z"/><path class="noda" d="M-84-134q22-20 44-2 26 4 16 28-2 24-30 20-28 6-34-16-10-16 4-30Z"/><path class="noda" d="M36-104q20-16 38-2 22 4 14 26-2 20-26 16-24 6-28-14-10-14 2-26Z"/><path class="noda" d="M-158 34q22-20 44-2 26 4 16 28-2 24-30 20-28 6-34-16-10-16 4-30Z"/></g>
+    </g>
+    <use href="#bunga" transform="translate(134 -126) scale(1.25)" color="var(--merah)"/>
+  </g>
+  <g class="sore garis">
+    <g fill="#fff" stroke-width="8"><circle cx="-262" cy="186" r="42"/><circle cx="-190" cy="166" r="50"/><circle cx="-108" cy="184" r="40"/><circle cx="118" cy="184" r="42"/><circle cx="200" cy="164" r="52"/><circle cx="272" cy="188" r="38"/></g>
+    <path fill="#35aaa8" d="M-290 230C-286 382-250 444-186 444H186C250 444 286 382 290 230Z"/><rect x="-330" y="190" width="660" height="58" rx="29" fill="#7edcd4"/>
+    <g color="var(--krem)"><use href="#bunga" x="-150" y="346"/><use href="#bunga" y="346"/><use href="#bunga" x="150" y="346"/></g>
+  </g>
+  <g class="malam garis"><path fill="url(#kawung)" d="M-300 190Q0 120 300 190L352 430Q0 486-352 430Z"/><path fill="var(--krem)" d="M-310 176Q0 104 310 176L318 236Q0 166-318 236Z"/></g>
+  <g class="zzz"><text x="290" y="-150">z</text><text x="290" y="-150" style="animation-delay:1.2s">z</text><text x="290" y="-150" style="animation-delay:2.4s">z</text></g>
+
+  <g id="lapis"></g>
+  <g id="belalai"><path fill="var(--tinta)"/><path class="kulit"/><path class="kosong" stroke="var(--lipat)" stroke-width="44" stroke-dasharray="8 34" stroke-dashoffset="-70"/></g>
+  <g id="percikan"></g>
+  <g id="judul"><g stroke="var(--tinta)" stroke-width="46"><text>Gaga</text><text y="195">Gajah</text></g><g fill="var(--krem)" stroke="var(--krem)" stroke-width="12"><text>Gaga</text><text y="195" fill="var(--kuning)" stroke="var(--kuning)">Gajah</text></g></g>
+</svg>
+<p id="papan" role="status"></p>
+
+<script>
+const $ = s => document.querySelector(s), acak = (a, b) => a + Math.random() * (b - a), jepit = (v, a, b) => Math.min(b, Math.max(a, v));
+const buat = (tag, sifat, induk) => { const el = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in sifat) el.setAttribute(k, sifat[k]); induk.append(el); return el; };
+const badan = document.body, dunia = $('#dunia');
+
+/* ---------- Adegan ---------- */
+// Semua letak dihitung dari kepala Gaga (0,0). Urutan: layar tegak, lalu layar rebah.
+const BIDANG = [[-500, -850, 1000, 1700], [-750, -340, 1500, 1000]];
+const ADEGAN = [
+  { ajak:'Ketuk matahari untuk membangunkan Gaga.' },
+  { buka:'Selamat pagi, Gaga! Gaga lapar.', ajak:'Ketuk buahnya, ya!', usai:'Gaga kenyang. Terima kasih!', isi:['pisang', 'apel', 'semangka', 'jeruk', 'anggur'], lama:850,
+    letak:[[[-320, 505], [0, 535], [320, 505], [-170, 715], [170, 715]], [[-600, 400], [-330, 500], [0, 540], [330, 500], [600, 400]]] },
+  { buka:'Gaga kotor. Ayo mandi!', ajak:'Pecahkan gelembungnya!', usai:'Hore! Gaga sudah bersih.', isi:Array(5).fill('gelembung'), lama:180,
+    letak:[[[-330, -350], [0, -430], [330, -350], [-220, 600], [220, 600]], [[-610, -150], [-520, 430], [470, 130], [620, -130], [640, 400]]] },
+  { buka:'Sudah malam.', ajak:'Nyalakan bintangnya, yuk!', usai:'Selamat tidur, Gaga.', isi:Array(5).fill('bintang'), lama:180,
+    letak:[[[-380, -455], [-190, -580], [0, -460], [190, -580], [380, -455]], [[-650, -80], [-440, -140], [440, -140], [650, -80], [550, 110]]] }];
+const HITUNG = ['Satu!', 'Dua!', 'Tiga!', 'Empat!', 'Lima!'];
+const rebah = () => +(innerWidth > innerHeight);
+const tidur = () => badan.classList.contains('tidur');
+let adegan = 0, sasaran = [];
+
+function pindah(n) {
+  adegan = n; badan.dataset.adegan = n; badan.classList.toggle('tidur', !n);
+  terakhir = performance.now(); jeda = 12000;   // petunjuk pertama menunggu kalimat pembuka selesai
+  const { isi = [], buka, ajak } = ADEGAN[n];
+  $('#lapis').replaceChildren(); document.querySelectorAll('.noda').forEach(el => el.style.opacity = n === 2 ? 1 : 0);
+  sasaran = isi.map((nama, i) => { const el = buat('g', {}, $('#lapis')); buat('use', { href:'#' + nama }, buat('g', { class:'apung', style:`animation-delay:${-i * .7}s` }, el)); return { el, nama, i, saat:0 }; });
+  atur(); if (n) ucap(`${buka}\n${ajak}`); else $('#papan').textContent = ajak;
+}
+function atur() {   // dipanggil lagi saat layar diputar
+  dunia.setAttribute('viewBox', BIDANG[rebah()].join(' '));
+  for (const s of sasaran) { [s.x, s.y] = ADEGAN[adegan].letak[rebah()][s.i]; if (!s.usai) s.el.setAttribute('transform', `translate(${s.x} ${s.y})`); }
+}
+function mulai() {
+  hidupkan(); document.documentElement.requestFullscreen?.().catch(() => {});
+  pindah(1); lonjak(); terompet();
+}
+function selesai() {
+  ucap(ADEGAN[adegan].usai);
+  if (adegan === 3) { badan.classList.add('tidur'); lagu = 0; ketuk = performance.now() + 3400; return; }
+  badan.classList.add('girang'); terompet(); lonjak(); setTimeout(lonjak, 500); setTimeout(lonjak, 1000);
+  for (let i = 0; i < 12; i++) setTimeout(() => { const [x, y, w, h] = BIDANG[rebah()]; mekar(x + acak(0, w), y + acak(0, h * .8)); }, i * 180);
+  // Tunggu kalimatnya habis. Suara daring kadang telat atau tidak menjawab, jadi dibatasi 9 detik.
+  const sejak = performance.now(), cek = setInterval(() => {
+    const lewat = performance.now() - sejak; if (lewat < 4200 || (lewat < 9000 && window.speechSynthesis?.speaking)) return;
+    clearInterval(cek); badan.classList.remove('girang'); pindah(adegan + 1);
+  }, 200);
+}
+
+/* ---------- Sentuhan ---------- */
+let pegang = false, terakhir = 0, jeda = 8000;
+const titik = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(dunia.getScreenCTM().inverse()); return [p.x, p.y]; };
+// Jari kecil sering meleset: yang kena adalah sasaran terdekat, bukan yang tepat di bawah jari.
+function sentuh(x, y, jangkau = 200) {
+  terakhir = performance.now(); jeda = 8000;
+  if (!tidur()) raih(x, y, 450);
+  const s = sasaran.filter(s => !s.saat).map(s => [Math.hypot(s.x - x, s.y - y), s]).filter(a => a[0] < jangkau).sort((a, b) => a[0] - b[0])[0]?.[1];
+  if (s) ambil(s); return !!s;
+}
+function ambil(s) {
+  s.saat = performance.now(); s.el.classList.add('kena'); raih(s.x, s.y, 450);
+  ucap(adegan === 1 ? s.nama[0].toUpperCase() + s.nama.slice(1) + '!' : HITUNG[sasaran.filter(s => s.saat).length - 1]);
+}
+function kena(s) {
+  s.usai = true; const n = sasaran.filter(s => s.usai).length;
+  if (adegan === 1) { s.el.remove(); kunyah = performance.now() + 900; for (const t of [0, .2, .4]) desis(t, .09, 1700, .5); percik(0, 110, ['#ffd84d', '#ff6f73', '#ff9838']); lonjak(260); }
+  if (adegan === 2) { s.el.remove(); nada(320, 0, .12, { ke:1100, keras:.3 }); percik(s.x, s.y, ['#fff', '#bfeaff']); document.querySelectorAll('.noda')[n - 1].style.opacity = 0; }
+  if (adegan === 3) { s.el.classList.add('nyala'); denting(NADA[n]); percik(s.x, s.y, ['#ffc93c', '#fff6e3']); }
+  if (n === sasaran.length) setTimeout(selesai, 1600);
+}
+dunia.onpointerdown = e => {
+  pegang = true; const [x, y] = titik(e); if (sentuh(x, y)) return;
+  if (!tidur() && Math.hypot(x, y - 100) < 330) { lonjak(); nada(520, 0, .1, { ke:700 }); nada(700, .11, .14, { ke:940 }); }   // geli
+  else { mekar(x, y); denting(NADA['12356'[acak(0, 5) | 0]]); }   // pentatonik, tetap serasi dengan Nina Bobo
+};
+dunia.onpointermove = e => { if (pegang) sentuh(...titik(e), 110); };
+onpointerup = onpointercancel = () => pegang = false;
+// Matahari memakai click: hanya itu (dan tombol) yang membolehkan browser memutar suara dan layar penuh.
+dunia.onclick = e => {
+  au?.resume(); if (adegan) return;
+  const k = $('#muka').getBoundingClientRect(); if (Math.hypot(e.clientX - k.left - k.width / 2, e.clientY - k.top - k.height / 2) < Math.max(k.width * .8, 90)) mulai();
+};
+onkeydown = e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.key.length > 1 && e.key !== 'Enter')) return;
+  e.preventDefault(); const s = sasaran.find(s => !s.saat); if (!adegan) mulai(); else if (s) sentuh(s.x, s.y);
+};
+oncontextmenu = e => e.preventDefault();
+onresize = atur;
+document.onvisibilitychange = () => { if (document.hidden) { au?.suspend(); window.speechSynthesis?.cancel(); } else au?.resume(); };
+
+/* ---------- Gerak ---------- */
+const SANTAI = [112, 168], ujung = [...SANTAI], laju = [0, 0], tuju = [0, 0];
+let sampai = 0, lalu = 0, tinggi = 0, laju2 = 0, kunyah = 0;
+const raih = (x, y, lama) => { tuju[0] = x; tuju[1] = y; sampai = performance.now() + lama; };
+const lonjak = (v = 620) => { if (tinggi > -20) laju2 = -v; };
+const lingkar = (x, y, r) => `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+
+function gambarBelalai() {
+  const p = [0, 34 + tinggi], [x, y] = ujung, sisi = x < 0 ? -1 : 1, jauh = Math.hypot(x, y - p[1]), dekat = 1 - Math.min(1, jauh / 420), naik = jepit(-y / 260, 0, 1);
+  const a = [sisi * (10 + 190 * naik), p[1] + 170], b = [x + sisi * 40 * dekat - x / (jauh || 1) * 200 * (1 - dekat), y + 96 * dekat - (y - p[1]) / (jauh || 1) * 200 * (1 - dekat)];
+  const [tepi, isi, lipat] = $('#belalai').children, ruas = 26 + Math.ceil(jauh / 7); let d1 = '', d2 = '';
+  for (let i = 0; i <= ruas; i++) {
+    const t = i / ruas, s = 1 - t, q = k => s * s * s * p[k] + 3 * s * s * t * a[k] + 3 * s * t * t * b[k] + t * t * t * ujung[k], r = 46 - Math.round(t * 14);
+    d2 += lingkar(q(0), q(1), r); if (t > .07) d1 += lingkar(q(0), q(1), r + 9);   // tepi mulai agak ke bawah supaya pangkalnya menyatu dengan muka
+  }
+  tepi.setAttribute('d', d1); isi.setAttribute('d', d2); lipat.setAttribute('d', `M${p}C${a} ${b} ${ujung}`);
+}
+function bingkai(kini) {
+  const dt = Math.min(.033, (kini - lalu) / 1000); lalu = kini;
+  let bawa = null;
+  for (const s of sasaran) if (s.saat && !s.usai) {
+    const u = (kini - s.saat) / ADEGAN[adegan].lama; if (u >= 1) { kena(s); continue; }
+    if (adegan === 1) { bawa = s; const v = jepit((u - .25) / .75, 0, 1), e = v * v * (3 - 2 * v); s.el.setAttribute('transform', `translate(${s.px = s.x * (1 - e)} ${s.py = s.y + (118 - s.y) * e}) scale(${1 - .55 * e})`); }
+  }
+  // Lama tidak disentuh: Gaga menunjuk sasaran berikutnya dengan belalainya. Jeda digandakan supaya tidak cerewet.
+  const lagi = sasaran.find(s => !s.saat); if (lagi && kini - terakhir > jeda) { terakhir = kini; jeda *= 2; ucap(ADEGAN[adegan].ajak); raih(lagi.x * .8, lagi.y * .8, 1600); }
+  if (lagu >= 0 && kini > ketuk - 100) {   // ikut bingkai gambar, jadi lagu berhenti sendiri saat halaman ditinggal
+    if (kini - ketuk > 500) ketuk = kini;
+    denting(NADA[LAGU[lagu]], Math.max(0, ketuk - kini) / 1000); ketuk += KETUK; if (++lagu === LAGU.length) { lagu = -1; setTimeout(pindah, 1500, 0); }
+  }
+  const g = bawa ? [bawa.px, bawa.py] : kini < sampai ? tuju : [SANTAI[0] + 12 * Math.sin(kini / 900), SANTAI[1] + 7 * Math.sin(kini / 560)];
+  for (const k of [0, 1]) { laju[k] += ((g[k] - ujung[k]) * 300 - laju[k] * 27) * dt; ujung[k] += laju[k] * dt; }
+  laju2 += (-tinggi * 260 - laju2 * 13) * dt; tinggi = Math.min(18, tinggi + laju2 * dt);
+  $('#gaga').setAttribute('transform', `translate(0 ${tinggi.toFixed(1)})`);
+  const l = Math.hypot(g[0], g[1]) || 1; $('#mata').setAttribute('transform', `translate(${(g[0] / l * 8).toFixed(1)} ${(g[1] / l * 7).toFixed(1)})`);
+  $('#mangap').setAttribute('transform', `translate(0 112) scale(1 ${bawa ? 1 : kini < kunyah ? Math.abs(Math.sin(kini / 80)).toFixed(2) : 0})`);
+  gambarBelalai(); requestAnimationFrame(bingkai);
+}
+const tampil = (el, gerak, lama) => el.animate(gerak, { duration:lama, easing:'ease-out' }).onfinish = () => el.remove();
+function percik(x, y, warna) {
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + acak(0, .5), j = acak(130, 230), pos = (k, s) => `translate(${x + Math.cos(a) * j * k}px,${y + Math.sin(a) * j * k}px) scale(${s})`;
+    tampil(buat('circle', { r:acak(16, 30), fill:warna[i % warna.length], stroke:'var(--tinta)', 'stroke-width':6 }, $('#percikan')), [{ transform:pos(.3, 1) }, { transform:pos(.9, .8), offset:.6 }, { transform:pos(1, 0) }], 750); }
+}
+function mekar(x, y) {
+  const s = acak(.9, 1.5), pos = (k, r) => ({ transform:`translate(${x}px,${y}px) scale(${k * s}) rotate(${r}deg)` });
+  tampil(buat('use', { href:'#bunga', color:['#e5404f', '#fff6e3', '#ff9bb0', '#ff9838'][acak(0, 4) | 0] }, $('#percikan')), [pos(0, -90), { ...pos(1, 0), offset:.18 }, { ...pos(1, 10), offset:.8 }, pos(0, 40)], 2200);
+}
+
+/* ---------- Suara ---------- */
+let au, keluar, bising, lagu = -1, ketuk = 0;   // lagu: urutan nada yang sedang dimainkan, -1 = diam
+const NADA = { a:-5, b:-1, 1:0, 2:2, 3:4, 4:5, 5:7, 6:9, 7:11, 8:12 }, KETUK = 380;
+// Nina Bobo (NN, 4/4). Tiap huruf seperdelapan: a = sol rendah, b = si rendah, 8 = do tinggi, - ditahan, . diam.
+const LAGU = '3-321.2345432-..aab124321-321-..' + '5-555.678-765-..6666585434321-..';
+function hidupkan() {
+  if (au || !window.AudioContext) return au?.resume();   // tanpa Web Audio permainan tetap jalan, hanya senyap
+  au = new AudioContext(); bising = au.createBuffer(1, au.sampleRate / 5, au.sampleRate); bising.getChannelData(0).forEach((_, i, d) => d[i] = acak(-1, 1));
+  // Kompresor menahan keras suara walau layar ditepuk bertubi-tubi, penyaring membuang nada tajam.
+  keluar = au.createGain(); keluar.gain.value = .6; const saring = au.createBiquadFilter(); saring.frequency.value = 3800;
+  keluar.connect(saring).connect(au.createDynamicsCompressor()).connect(au.destination);
+}
+function selubung(simpul, sumber, mulai, lama, keras) {
+  const g = au.createGain(), t = au.currentTime + mulai; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(keras, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + lama);
+  simpul.connect(g).connect(keluar); sumber.start(t); sumber.stop(t + lama); return t;
+}
+function nada(f, mulai, lama, { ke = f, jenis = 'sine', keras = .22 } = {}) {
+  if (!au) return; const o = au.createOscillator(); o.type = jenis; const t = selubung(o, o, mulai, lama, keras); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(ke, t + lama);
+}
+function desis(mulai, lama, f, keras) {
+  if (!au) return; const n = au.createBufferSource(), s = au.createBiquadFilter(); n.buffer = bising; s.type = 'bandpass'; s.frequency.value = f; n.connect(s); selubung(s, n, mulai, lama, keras);
+}
+function denting(semi, mulai = 0) { if (semi === undefined) return; const f = 440 * 2 ** (semi / 12); nada(f, mulai, 1.7, { keras:.2 }); nada(f * 2, mulai, .9, { keras:.06 }); nada(f * 4, mulai, .3, { keras:.03 }); }
+function terompet() { nada(210, 0, .2, { ke:300, jenis:'sawtooth', keras:.07 }); nada(300, .18, .6, { ke:450, jenis:'sawtooth', keras:.08 }); }
+function ucap(teks) {
+  $('#papan').textContent = teks; const s = window.speechSynthesis; if (!s || document.hidden) return;
+  const suara = s.getVoices().find(v => /^id/i.test(v.lang)); if (!suara) return;   // tanpa suara Indonesia lebih baik diam daripada salah lafal
+  s.cancel(); const u = new SpeechSynthesisUtterance(teks); u.voice = suara; u.lang = suara.lang; u.rate = .9; u.pitch = 1.25; s.speak(u);
+}
+
+window.speechSynthesis?.getVoices();   // memancing browser memuat daftar suara
+pindah(0); requestAnimationFrame(bingkai);
+
+/* ---------- Uji mandiri: buka index.html#test ---------- */
+if (location.hash === '#test') {
+  const ok = (c, m) => { if (!c) throw new Error('UJI GAGAL: ' + m); };
+  ok(LAGU.length === 64 && [...LAGU].every(n => n in NADA || '-.'.includes(n)), 'lagu tidak genap 8 birama');
+  for (const n of [1, 2, 3]) for (const r of [0, 1]) {
+    const letak = ADEGAN[n].letak[r], [x, y, w, h] = BIDANG[r], di = ` adegan ${n} ${r ? 'rebah' : 'tegak'}`;
+    ok(letak.length === ADEGAN[n].isi.length, 'jumlah letak' + di);
+    letak.forEach(([a, b], i) => {
+      ok(a - 95 >= x && a + 95 <= x + w && b - 95 >= y && b + 95 <= y + h, `sasaran ${i} terpotong` + di);
+      ok(letak.slice(i + 1).every(([c, d]) => Math.hypot(a - c, b - d) >= 200), `sasaran ${i} berimpit` + di);
+    });
+  }
+  for (const n of [1, 2, 3]) { pindah(n); for (const s of sasaran) { sentuh(s.x + 55, s.y - 55); ok(s.saat, `jari meleset sedikit harus tetap kena: adegan ${n} sasaran ${s.i}`); } }
+  pindah(0); console.log('UJI LULUS');
+}
+</script>
+</body>
+</html>
